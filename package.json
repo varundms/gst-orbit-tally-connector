@@ -1,0 +1,17 @@
+{
+  "name": "gst-orbit-tally-connector",
+  "version": "1.0.0",
+  "description": "Runs a tunnel to Tally on your PC and opens GST Orbit Settings with the connector URL pre-filled.",
+  "type": "module",
+  "main": "index.mjs",
+  "bin": {
+    "tally-connector": "./index.mjs"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "build:exe": "pkg . --targets node18-win-x64 --output dist/TallyConnector.exe"
+  },
+  "optionalDependencies": {
+    "pkg": "^5.8.1"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules
+dist
+ngrok.exe
+ngrok-win.zip
+*.exe

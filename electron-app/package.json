@@ -1,0 +1,35 @@
+{
+  "name": "tally-connector-app",
+  "version": "1.0.0",
+  "description": "Tally Connector - Self-contained app that runs a tunnel to Tally for GST Orbit.",
+  "author": "GST Orbit",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build": "node download-ngrok.cjs && npx electron-builder --win",
+    "build:dir": "node download-ngrok.cjs && npx electron-builder --win --dir"
+  },
+  "build": {
+    "appId": "com.gstorbit.tally-connector",
+    "productName": "Tally Connector",
+    "directories": { "output": "dist" },
+    "files": [ "main.cjs", "preload.cjs", "index.html" ],
+    "extraResources": [ { "from": "ngrok.exe", "to": "ngrok.exe" } ],
+    "win": {
+      "target": [ "nsis" ],
+      "icon": null,
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "dependencies": {
+    "electron-store": "^8.1.0"
+  },
+  "devDependencies": {
+    "electron": "28.0.0",
+    "electron-builder": "^24.9.1"
+  }
+}

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tally Connector</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 14px;
+    }
+    h1 { font-size: 18px; margin: 0 0 12px 0; color: #0f172a; }
+    p { margin: 0 0 12px 0; color: #475569; line-height: 1.45; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    input:focus { outline: none; border-color: #0ea5e9; box-shadow: 0 0 0 2px rgba(14,165,233,0.2); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+    .btn-primary { background: #0ea5e9; color: #fff; }
+    .btn-primary:hover { background: #0284c7; }
+    .btn-secondary { background: #e2e8f0; color: #334155; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .url-box {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 12px 0;
+      word-break: break-all;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    .status { margin: 12px 0; padding: 10px; border-radius: 8px; font-size: 13px; }
+    .status.info { background: #e0f2fe; color: #0369a1; }
+    .status.success { background: #d1fae5; color: #047857; }
+    .status.error { background: #fee2e2; color: #b91c1c; }
+    .section { margin-bottom: 20px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Tally Connector</h1>
+  <p>Runs a secure tunnel to Tally on this PC so GST Orbit can pull data. Keep this app running while using "Fetch from Tally" in the browser.</p>
+
+  <div class="section">
+    <label>Ngrok authtoken</label>
+    <input type="password" id="tokenInput" placeholder="Paste your authtoken from dashboard.ngrok.com" />
+    <button class="btn btn-secondary" id="saveTokenBtn">Save token</button>
+    <p style="margin-top:8px;font-size:12px;">Get a free authtoken at <a href="https://dashboard.ngrok.com/signup" target="_blank" rel="noopener">dashboard.ngrok.com</a> (sign up once).</p>
+  </div>
+
+  <div class="section">
+    <button class="btn btn-primary" id="startBtn">Start tunnel</button>
+    <button class="btn btn-danger hidden" id="stopBtn">Stop tunnel</button>
+  </div>
+
+  <div id="status" class="status info hidden">Starting tunnel...</div>
+  <div id="urlSection" class="section hidden">
+    <label>Connector URL (share with GST Orbit)</label>
+    <div class="url-box" id="urlDisplay"></div>
+    <button class="btn btn-secondary" id="copyBtn">Copy URL</button>
+    <button class="btn btn-primary" id="openBtn">Open GST Orbit Settings</button>
+  </div>
+
+  <p style="margin-top:20px;font-size:12px;color:#64748b;">Ensure Tally Prime is open with Exchange &gt; Data Synchronization set to Server, port 9000.</p>
+
+  <script>
+    const tokenInput = document.getElementById('tokenInput');
+    const saveTokenBtn = document.getElementById('saveTokenBtn');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const statusEl = document.getElementById('status');
+    const urlSection = document.getElementById('urlSection');
+    const urlDisplay = document.getElementById('urlDisplay');
+    const copyBtn = document.getElementById('copyBtn');
+    const openBtn = document.getElementById('openBtn');
+
+    function showStatus(msg, type) {
+      statusEl.textContent = msg;
+      statusEl.className = 'status ' + (type || 'info');
+      statusEl.classList.remove('hidden');
+    }
+    function hideStatus() { statusEl.classList.add('hidden'); }
+
+    window.tallyConnector.getStoredToken().then((t) => {
+      if (t) tokenInput.value = t;
+    });
+
+    saveTokenBtn.addEventListener('click', async () => {
+      const token = tokenInput.value.trim();
+      await window.tallyConnector.saveToken(token);
+      showStatus('Token saved.', 'success');
+      setTimeout(hideStatus, 2000);
+    });
+
+    let currentUrl = '';
+    startBtn.addEventListener('click', async () => {
+      startBtn.disabled = true;
+      showStatus('Starting tunnel...', 'info');
+      urlSection.classList.add('hidden');
+      stopBtn.classList.remove('hidden');
+      const result = await window.tallyConnector.startTunnel();
+      if (result.ok) {
+        currentUrl = result.url;
+        urlDisplay.textContent = result.url;
+        urlSection.classList.remove('hidden');
+        showStatus('Tunnel running. Copy the URL or open GST Orbit.', 'success');
+      } else {
+        showStatus(result.error || 'Tunnel failed.', 'error');
+        stopBtn.classList.add('hidden');
+      }
+      startBtn.disabled = false;
+    });
+
+    stopBtn.addEventListener('click', async () => {
+      await window.tallyConnector.stopTunnel();
+      stopBtn.classList.add('hidden');
+      urlSection.classList.add('hidden');
+      hideStatus();
+    });
+
+    copyBtn.addEventListener('click', () => {
+      window.tallyConnector.copyUrl(currentUrl);
+      showStatus('Copied to clipboard.', 'success');
+      setTimeout(hideStatus, 2000);
+    });
+
+    openBtn.addEventListener('click', () => {
+      window.tallyConnector.openGstOrbit(currentUrl);
+    });
+  </script>
+</body>
+</html>
